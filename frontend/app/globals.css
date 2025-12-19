@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Drone flying animation */
+@keyframes drone-fly {
+  0%, 100% {
+    transform: translate(-50%, -50%) translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-50%, -50%) translateY(-8px) rotate(3deg);
+  }
+  75% {
+    transform: translate(-50%, -50%) translateY(-4px) rotate(-2deg);
+  }
+}
+
+.animate-drone-fly {
+  animation: drone-fly 0.4s ease-in-out infinite;
+}
+
+/* Voice panel styles */
+.voice-panel {
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Transcript styles */
+.transcript-container {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+.transcript-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.transcript-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.transcript-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+}
+
+/* Audio visualization */
+.audio-indicator {
+  width: 4px;
+  height: 20px;
+  background: #4ade80;
+  border-radius: 2px;
+  transition: height 0.1s ease;
+}
+
+.audio-indicator.active {
+  animation: audiobar 0.3s ease infinite alternate;
+}
+
+@keyframes audiobar {
+  from {
+    height: 10px;
+  }
+  to {
+    height: 30px;
+  }
+}
