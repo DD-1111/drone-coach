@@ -10,83 +10,60 @@ interface TranscriptProps {
 export default function Transcript({ messages }: TranscriptProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     if (containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
   }, [messages]);
 
-  if (messages.length === 0) {
-    return null;
-  }
-
   return (
-    <div className="voice-panel rounded-2xl overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-3 border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <svg
-            className="w-4 h-4 text-gray-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
-            />
-          </svg>
-          <span className="text-sm font-medium text-gray-300">Transcript</span>
-        </div>
+    <div className="w-full h-full flex flex-col pointer-events-auto tech-panel-border font-mono relative z-10 p-0 overflow-hidden">
+      {/* Top Bar with "COMMUNICATION LOG" */}
+      <div className="flex-shrink-0 h-8 bg-gradient-to-r from-purple-600/60 to-cyan-600/60 flex items-center px-4">
+        <h3 className="text-white text-xs font-bold tracking-widest">[COMMUNICATION LOG]</h3>
       </div>
 
-      {/* Messages */}
+      {/* Log Container */}
       <div
         ref={containerRef}
-        className="transcript-container max-h-96 overflow-y-auto p-4 space-y-3"
+        className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 font-mono text-sm leading-relaxed"
       >
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex ${
-              msg.role === "user" ? "justify-end" : "justify-start"
-            }`}
-          >
+        {messages.length === 0 && (
+          <div className="text-gray-500 italic text-xs text-center mt-10">
+            [SYSTEM] No communication history. Waiting for transmission...
+          </div>
+        )}
+
+        {messages.map((msg) => {
+          const isUser = msg.role === "user";
+          return (
             <div
-              className={`max-w-[85%] rounded-lg px-3 py-2 ${
-                msg.role === "user"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-700 text-gray-100"
-              } ${!msg.isFinal ? "opacity-70" : ""}`}
+              key={msg.id}
+              className={`flex flex-col animate-fadeIn transition-opacity duration-300 ${
+                isUser ? "items-end" : "items-start"
+              }`}
             >
-              {/* Role indicator */}
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-medium opacity-70">
-                  {msg.role === "user" ? "You" : "Captain Sky"}
-                </span>
-                {!msg.isFinal && (
-                  <span className="text-xs opacity-50 animate-pulse">
-                    ...
-                  </span>
-                )}
-              </div>
+              <div className={`flex items-start gap-2 max-w-[90%] ${isUser ? "flex-row-reverse" : "flex-row"}`}>
+                {/* Role Label */}
+                <div className={`text-[10px] whitespace-nowrap pt-1 uppercase tracking-wider ${
+                  isUser ? "text-cyan-400" : "text-purple-400"
+                }`}>
+                  {isUser ? "PILOT VOICE" : "AI INSTRUCTOR"}
+                </div>
 
-              {/* Message text */}
-              <p className="text-sm leading-relaxed">{msg.text}</p>
-
-              {/* Timestamp */}
-              <div className="text-xs opacity-50 mt-1">
-                {msg.timestamp.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                {/* Message Bubble */}
+                <div className={`relative p-2 rounded-lg ${
+                  isUser
+                    ? "bg-cyan-900/20 border border-cyan-700 text-cyan-100"
+                    : "bg-purple-900/20 border border-purple-700 text-purple-100"
+                }`}>
+                  {msg.text}
+                  {!msg.isFinal && <span className="animate-pulse">_</span>}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

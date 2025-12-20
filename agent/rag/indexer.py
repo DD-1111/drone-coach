@@ -21,12 +21,13 @@ CHROMA_DIR = Path(__file__).parent.parent / "chroma_db"
 COLLECTION_NAME = "drone_handbook"
 
 
-def create_index(pdf_path: str = None) -> VectorStoreIndex:
+def create_index(pdf_path: str = None, force_reindex: bool = False) -> VectorStoreIndex:
     """
     Create or load the vector index from PDF documents.
 
     Args:
         pdf_path: Optional path to a specific PDF. If None, loads all PDFs from data/
+        force_reindex: If True, delete existing collection and reindex all PDFs
 
     Returns:
         VectorStoreIndex ready for querying
@@ -40,6 +41,14 @@ def create_index(pdf_path: str = None) -> VectorStoreIndex:
 
     # Initialize Chroma
     chroma_client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+
+    # Force reindex: delete existing collection
+    if force_reindex:
+        try:
+            chroma_client.delete_collection(COLLECTION_NAME)
+            print("Deleted existing collection for reindex")
+        except Exception:
+            pass  # Collection doesn't exist
 
     # Check if collection already exists
     try:
