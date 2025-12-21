@@ -24,12 +24,14 @@ dist/
 .DS_Store
 Thumbs.db
 
-# RAG data
-agent/rag/chroma_db/
-agent/rag/books/*.pdf
+# RAG data (will add demo version separately)
+agent/chroma_db/
+agent/data/*.pdf
 
 # Logs
 *.log
 npm-debug.log*
 
-CLAUDE.mdCLAUDE.md
+# Misc
+.gemini-clipboard/
+CLAUDE.md
