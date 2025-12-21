@@ -4,13 +4,11 @@ Drone Coach Voice Agent - LiveKit Agent with RAG capabilities
 import os
 import json
 import asyncio
-import base64
 from dotenv import load_dotenv
 
 from livekit import agents, rtc
 from livekit.agents import AgentServer, AgentSession, Agent, AutoSubscribe, function_tool, RunContext
-from livekit.plugins import openai, silero, google
-from google import genai
+from livekit.plugins import openai, silero
 
 # Load RAG components (lazy, with fallback)
 try:
@@ -25,13 +23,6 @@ except Exception as e:
     def create_index(*args, **kwargs): pass
 
 load_dotenv()
-
-# Initialize Gemini client for image generation (with fallback)
-try:
-    gemini_client = genai.Client(api_key=os.getenv("GOOGLE_API_KEY"))
-except Exception as e:
-    print(f"Gemini client not available: {e}")
-    gemini_client = None
 
 # Silicon Valley company locations (lat, lng)
 LOCATIONS = {
@@ -54,8 +45,7 @@ Your personality:
 
 Your capabilities:
 1. You can FLY THE DRONE to different locations in Silicon Valley (Google, Apple, Meta, Tesla, NVIDIA, Stanford, NASA Ames)
-2. You can TAKE AERIAL PHOTOS from the drone's camera at any location
-3. You have a KNOWLEDGE BASE - users can upload any PDF documents and you can search through them
+2. You have a KNOWLEDGE BASE - users can upload any PDF documents and you can search through them
 
 IMPORTANT - About your Knowledge Base:
 - Users may upload ANY type of document (manuals, books, guides, reports, etc.)
@@ -69,11 +59,7 @@ When the user asks to fly somewhere:
 - Describe what you see during the flight
 - Share interesting facts about the destination
 
-When the user asks to take a photo or capture an image:
-- Use the take_photo tool to capture an aerial photograph
-- Describe what you see in the shot
-
-Keep responses conversational and concise - remember this is voice, not text."""
+Keep responses conversational and concise - remember this is voice, not text. Also add "Over" at the end of each response."""
 
 
 class DroneCoach(Agent):
@@ -121,9 +107,6 @@ class DroneCoach(Agent):
                 topic="drone_control",
             )
 
-            # Track current location for photo tool
-            self._current_location = matched_location["name"]
-
             return f"Roger that! Initiating flight to {matched_location['name']} headquarters. Coordinates locked: {matched_location['lat']:.4f}, {matched_location['lng']:.4f}. Adjusting altitude and heading now."
 
         except Exception as e:
@@ -151,57 +134,6 @@ class DroneCoach(Agent):
 
         except Exception as e:
             return f"I had trouble looking that up in the handbook: {str(e)}. Let me answer from my experience instead."
-
-    @function_tool()
-    async def take_photo(
-        self,
-        context: RunContext,
-    ) -> str:
-        """Take an aerial photo from the drone's current position. The photo will be AI-generated based on the drone's location."""
-        if gemini_client is None:
-            return "Camera system is offline. Unable to take photos at this time."
-
-        try:
-            from livekit.agents import get_job_context
-            room = get_job_context().room
-
-            # Get current location from room metadata or default
-            current_location = getattr(self, '_current_location', 'Silicon Valley')
-
-            # Generate aerial photo using Gemini
-            prompt = f"Aerial drone photograph looking down at {current_location}, Silicon Valley, California. Photorealistic style, clear sunny day, high altitude drone perspective, tech campus buildings visible, parking lots, green spaces, modern architecture. Ultra sharp, 4K quality aerial photography."
-
-            response = await asyncio.to_thread(
-                gemini_client.models.generate_content,
-                model="gemini-2.5-flash-image",
-                contents=prompt,
-            )
-
-            # Extract image from response
-            image_data = None
-            for part in response.parts:
-                if part.inline_data:
-                    image_data = base64.b64encode(part.inline_data.data).decode('utf-8')
-                    mime_type = part.inline_data.mime_type
-                    break
-
-            if image_data:
-                # Send photo to frontend
-                await room.local_participant.publish_data(
-                    json.dumps({
-                        "type": "drone_photo",
-                        "image": image_data,
-                        "mimeType": mime_type,
-                        "location": current_location,
-                    }).encode(),
-                    topic="drone_control",
-                )
-                return f"Photo captured! I've taken an aerial shot of {current_location}. The image is now being transmitted to your display."
-            else:
-                return "Camera malfunction - couldn't capture the image. Please try again."
-
-        except Exception as e:
-            return f"Camera error: {str(e)}. Unable to take photo at this time."
 
 
 # Initialize the agent server
@@ -264,7 +196,11 @@ async def drone_coach_session(ctx: agents.JobContext):
             stt=openai.STT(model="gpt-4o-transcribe"),
             llm=openai.LLM(model="gpt-5.2-2025-12-11"),
             tts=openai.TTS(voice="nova"),
-            vad=silero.VAD.load(),
+            vad=silero.VAD.load(
+                min_speech_duration=0.1,     
+                min_silence_duration=0.3,     
+                activation_threshold=0.3,    
+            ),
         )
         print("[DRONE-COACH] AgentSession initialized")
     except Exception as e:

@@ -24,8 +24,7 @@ dist/
 .DS_Store
 Thumbs.db
 
-# RAG data (will add demo version separately)
-agent/chroma_db/
+# RAG data - PDF files excluded, chroma_db included for demo
 agent/data/*.pdf
 
 # Logs
@@ -35,3 +34,6 @@ npm-debug.log*
 # Misc
 .gemini-clipboard/
 CLAUDE.md
+
+# Local LiveKit config (contains keys)
+livekit.yaml

@@ -2,16 +2,12 @@
 livekit-agents>=0.12.0
 livekit-plugins-openai>=0.10.0
 livekit-plugins-silero>=0.7.0
-livekit-plugins-google>=0.8.0
 
 # RAG
 llama-index>=0.11.0
 llama-index-vector-stores-chroma>=0.2.0
 llama-parse>=0.5.0
 chromadb>=0.5.0
-
-# Gemini Image Generation
-google-genai>=1.0.0
 
 # Utils
 python-dotenv>=1.0.0

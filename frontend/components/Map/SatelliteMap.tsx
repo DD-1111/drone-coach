@@ -61,32 +61,42 @@ export default function SatelliteMap({ dronePosition, onDroneMove, dronePhoto, o
     setIsFlying(true);
     setFlyingTo(target.name);
 
-    const startTime = Date.now();
-    const duration = 2000;
+    // 3 second delay before starting movement
+    const delayMs = 3000;
+    // Slowed animation (was 2000ms, now 4000ms = 50% slower)
+    const duration = 4000;
 
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
+    const startMovement = () => {
+      const startTime = Date.now();
 
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const animate = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
 
-      const x = startX + (endX - startX) * eased;
-      const y = startY + (endY - startY) * eased;
+        // Ease out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
 
-      setDronePos({ x, y });
+        const x = startX + (endX - startX) * eased;
+        const y = startY + (endY - startY) * eased;
 
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        setIsFlying(false);
-        setFlyingTo(null);
-      }
+        setDronePos({ x, y });
+
+        if (progress < 1) {
+          animationRef.current = requestAnimationFrame(animate);
+        } else {
+          setIsFlying(false);
+          setFlyingTo(null);
+        }
+      };
+
+      animationRef.current = requestAnimationFrame(animate);
     };
 
-    animationRef.current = requestAnimationFrame(animate);
+    // Start movement after delay
+    const delayTimeout = setTimeout(startMovement, delayMs);
 
     return () => {
+      clearTimeout(delayTimeout);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
@@ -102,8 +112,9 @@ export default function SatelliteMap({ dronePosition, onDroneMove, dronePhoto, o
   return (
     <div className="relative w-full h-full bg-[#050a14] overflow-hidden flex items-center justify-center">
       {/* Map Image container with fixed aspect ratio */}
-      <div className="relative aspect-[2752/1536] w-full max-w-full max-h-full opacity-80 mix-blend-luminosity shadow-2xl border border-[#00f3ff]/10 -mt-10">
-        <div className="relative w-full h-full">
+      <div className="relative aspect-[2752/1536] w-full max-w-full max-h-full shadow-2xl border border-[#00f3ff]/10 -mt-10">
+        {/* Grayscale layer for map only */}
+        <div className="relative w-full h-full opacity-80 mix-blend-luminosity">
           <Image
             src="/map.png"
             alt="Silicon Valley Map"
@@ -143,40 +154,40 @@ export default function SatelliteMap({ dronePosition, onDroneMove, dronePhoto, o
               </button>
             );
           })}
+        </div>
 
-          {/* Drone */}
-          <div
-            className={`absolute z-30 transition-all duration-100 ${isFlying ? "animate-drone-fly" : ""}`}
-            style={{
-              left: `${dronePos.x}%`,
-              top: `${dronePos.y}%`,
-              transform: "translate(-50%, -50%)",
-            }}
-          >
-            {/* Target Reticle around Drone - RED */}
-            <div className="relative w-24 h-24 flex items-center justify-center">
-               <div className="absolute inset-0 border border-red-500/50 rounded-full animate-spin-slow border-dashed"></div>
-               <div className="absolute inset-2 border border-red-500 rounded-full opacity-50"></div>
+        {/* Drone - OUTSIDE the grayscale layer, INSIDE the aspect ratio container */}
+        <div
+          className={`absolute z-30 transition-all duration-100 ${isFlying ? "animate-drone-fly" : ""}`}
+          style={{
+            left: `${dronePos.x}%`,
+            top: `${dronePos.y}%`,
+            transform: "translate(-50%, -50%)",
+          }}
+        >
+          {/* Target Reticle around Drone - Cyan */}
+          <div className="relative w-36 h-36 flex items-center justify-center">
+             <div className="absolute inset-0 border-2 border-cyan-400/60 rounded-full animate-spin-slow border-dashed"></div>
+             <div className="absolute inset-4 border border-cyan-400/40 rounded-full"></div>
 
-               {/* Drone Image - RED glow */}
-               <div className="relative w-20 h-20 z-10 filter drop-shadow-[0_0_20px_rgba(239,68,68,0.8)]">
-                 <Image
-                   src="/drone-pic.png"
-                   alt="Drone"
-                   fill
-                   className="object-contain hue-rotate-[320deg] saturate-150 brightness-110"
-                 />
-               </div>
+             {/* Drone Image - Full color with glow */}
+             <div className="relative w-24 h-24 z-10 drop-shadow-[0_0_25px_rgba(0,243,255,0.8)]">
+               <Image
+                 src="/drone-pic.png"
+                 alt="Drone"
+                 fill
+                 className="object-contain"
+               />
+             </div>
 
-               {/* Scanning Beam - RED */}
-               <div className="absolute top-1/2 left-1/2 w-[200%] h-[200%] -translate-x-1/2 -translate-y-1/2 bg-gradient-to-t from-red-500/20 to-transparent rounded-full animate-pulse pointer-events-none mix-blend-screen" style={{clipPath: 'polygon(50% 50%, 0 0, 100% 0)'}}></div>
-            </div>
+             {/* Pulsing glow */}
+             <div className="absolute inset-4 bg-cyan-400/20 rounded-full animate-pulse"></div>
+          </div>
 
-            {/* Drone coordinates label - RED */}
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap">
-              <div className="text-[8px] font-mono text-red-400 bg-black/50 px-1 border border-red-500/30 backdrop-blur-sm">
-                 COORD: {Math.round(dronePos.x)}, {Math.round(dronePos.y)}
-              </div>
+          {/* Drone coordinates label */}
+          <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap">
+            <div className="text-[10px] font-mono text-cyan-400 bg-black/80 px-2 py-0.5 border border-cyan-500/50 backdrop-blur-sm">
+               [{Math.round(dronePos.x)}, {Math.round(dronePos.y)}]
             </div>
           </div>
         </div>
