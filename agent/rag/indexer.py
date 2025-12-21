@@ -1,9 +1,6 @@
 """
 PDF Indexer - Parse PDF and create vector index with Chroma
 """
-import os
-from pathlib import Path
-
 from llama_index.core import (
     VectorStoreIndex,
     StorageContext,
@@ -15,10 +12,7 @@ from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.embeddings.openai import OpenAIEmbedding
 import chromadb
 
-# Paths
-DATA_DIR = Path(__file__).parent.parent / "data"
-CHROMA_DIR = Path(__file__).parent.parent / "chroma_db"
-COLLECTION_NAME = "drone_handbook"
+from .config import DATA_DIR, CHROMA_DIR, COLLECTION_NAME, EMBEDDING_MODEL, CHUNK_SIZE, CHUNK_OVERLAP
 
 
 def create_index(pdf_path: str = None, force_reindex: bool = False) -> VectorStoreIndex:
@@ -37,7 +31,7 @@ def create_index(pdf_path: str = None, force_reindex: bool = False) -> VectorSto
     CHROMA_DIR.mkdir(exist_ok=True)
 
     # Configure settings
-    Settings.embed_model = OpenAIEmbedding(model="text-embedding-3-small")
+    Settings.embed_model = OpenAIEmbedding(model=EMBEDDING_MODEL)
 
     # Initialize Chroma
     chroma_client = chromadb.PersistentClient(path=str(CHROMA_DIR))
@@ -93,8 +87,8 @@ def create_index(pdf_path: str = None, force_reindex: bool = False) -> VectorSto
 
     # Parse into smaller chunks with metadata
     parser = SentenceSplitter(
-        chunk_size=512,
-        chunk_overlap=50,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
     )
     nodes = parser.get_nodes_from_documents(documents, show_progress=True)
 

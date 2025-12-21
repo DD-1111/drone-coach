@@ -6,11 +6,23 @@ from typing import Optional
 from llama_index.core import Settings
 from llama_index.llms.openai import OpenAI
 from llama_index.embeddings.openai import OpenAIEmbedding
+import chromadb
 
+from .config import CHROMA_DIR, COLLECTION_NAME, EMBEDDING_MODEL, LLM_MODEL
 from .indexer import get_or_create_index
 
 # Global index instance (lazy loaded)
 _index = None
+
+
+def _get_doc_count() -> int:
+    """Get the number of documents in the index"""
+    try:
+        chroma_client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+        collection = chroma_client.get_collection(COLLECTION_NAME)
+        return collection.count()
+    except Exception:
+        return 0
 
 
 
@@ -19,8 +31,8 @@ def _get_index():
     global _index
     if _index is None:
         # Configure LLM for query synthesis
-        Settings.llm = OpenAI(model="gpt-5.2-2025-12-11", temperature=0.1)
-        Settings.embed_model = OpenAIEmbedding(model="text-embedding-3-small")
+        Settings.llm = OpenAI(model=LLM_MODEL, temperature=0.1)
+        Settings.embed_model = OpenAIEmbedding(model=EMBEDDING_MODEL)
         _index = get_or_create_index()
     return _index
 
@@ -38,29 +50,38 @@ def reload_index():
 
 def query_book(question: str, top_k: int = 3) -> str:
     """
-    Query the drone handbook for relevant information.
+    Query the knowledge base for relevant information.
 
     Args:
-        question: The question to answer from the handbook
+        question: The question to answer from the knowledge base
         top_k: Number of relevant chunks to retrieve
 
     Returns:
-        Answer string synthesized from relevant handbook sections
+        Answer string synthesized from relevant sections
     """
     try:
+        # Check if index has any documents
+        doc_count = _get_doc_count()
+        if doc_count == 0:
+            return "The knowledge base is empty. Please upload a PDF document first, and I'll be able to answer questions from it."
+
         index = _get_index()
 
         # Create query engine
         query_engine = index.as_query_engine(
             similarity_top_k=top_k,
-            response_mode="compact",  # Synthesize a concise response
+            response_mode="compact",
         )
 
         # Execute query
         response = query_engine.query(question)
+        response_text = str(response).strip()
 
-        # Return the response text
-        return str(response)
+        # Check for empty or unhelpful responses
+        if not response_text or response_text.lower() in ["empty response", "i don't know", ""]:
+            return f"I couldn't find specific information about that in my knowledge base ({doc_count} documents indexed). Try rephrasing your question."
+
+        return response_text
 
     except Exception as e:
         print(f"RAG query error: {e}")
