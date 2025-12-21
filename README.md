@@ -4,7 +4,7 @@ A voice-enabled AI drone flight instructor that helps you learn drone flying tec
 
 ## Demo Video
 
-[Watch the demo](#) <!-- Replace with actual video link -->
+[[Watch the demo](#) <!-- Replace with actual video link -->](https://drive.google.com/file/d/17kx3j2AoSIJrS22AAnTK8KyKMSKI6gV1/view?usp=sharing)
 
 ## Overview
 
