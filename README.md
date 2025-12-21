@@ -2,65 +2,73 @@
 
 A voice-enabled AI drone flight instructor that helps you learn drone flying techniques while navigating a satellite map of Silicon Valley.
 
+## Demo Video
+
+[Watch the demo](#) <!-- Replace with actual video link -->
+
 ## Overview
 
-**Captain Sky** is your AI drone flight instructor who can:
-- **Fly the drone** to different Silicon Valley tech company headquarters (Google, Apple, Meta, Tesla, NVIDIA, Stanford, NASA Ames)
-- **Answer questions** from a drone flying handbook using RAG (Retrieval-Augmented Generation)
-- Have natural voice conversations using LiveKit's real-time voice pipeline
+**Captain Sky** is your AI drone flight instructor with 15 years of flying experience. He can:
+
+- **Fly the drone** to Silicon Valley tech company headquarters (Google, Apple, Meta, Tesla, NVIDIA, Stanford, NASA Ames)
+- **Take aerial photos** using AI-generated imagery (Gemini 2.5 Flash)
+- **Answer questions** from any uploaded PDF using RAG (Retrieval-Augmented Generation)
+- Have natural voice conversations with real-time transcription
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     FRONTEND (Next.js)                       │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌──────────────┐ │
-│  │  Satellite Map  │  │  Voice Control  │  │  Transcript  │ │
-│  │  (Mapbox GL)    │  │  Start/End Call │  │  Live Feed   │ │
-│  │  Drone Animation│  │  LiveKit Client │  │              │ │
-│  └────────┬────────┘  └────────┬────────┘  └──────────────┘ │
-└───────────┼────────────────────┼────────────────────────────┘
-            │                    │ WebRTC
-            │                    ▼
-            │         ┌─────────────────────┐
-            │         │   LiveKit Cloud     │
-            │         │   (Room Server)     │
-            │         └──────────┬──────────┘
-            │                    │
-            │                    ▼
-            │         ┌─────────────────────────────────────┐
-            │         │     LiveKit Agent (Python)          │
-            │         │  ┌─────────────────────────────────┐│
-            │         │  │ STT: gpt-4o-transcribe          ││
-            │         │  │ LLM: GPT-4o-mini                ││
-            │         │  │ TTS: Gemini 2.5 Flash           ││
-            │         │  │ VAD: Silero                     ││
-            │         │  └─────────────────────────────────┘│
-            │         │              Tool Calls             │
-            │         │    ┌──────────────┬──────────────┐  │
-            │         │    ▼              ▼              │  │
-            │         │ fly_to_      ask_book_           │  │
-            │         │ location()   question()          │  │
-            │         └────┼──────────────┼──────────────┘  │
-            │              │              │
-            │ Data Event   │              ▼
-            ◀──────────────┘    ┌─────────────────┐
-      (drone_move)              │  LlamaIndex RAG │
-                                │  + Chroma DB    │
-                                └─────────────────┘
+┌─────────────────────────────────────────────────────────────────────┐
+│                        FRONTEND (Next.js)                           │
+│  ┌──────────────┐  ┌──────────────┐  ┌────────────┐  ┌───────────┐ │
+│  │ Satellite Map│  │ Voice Panel  │  │ Transcript │  │ PDF Upload│ │
+│  │ + Drone Anim │  │ Connect/Stop │  │ Live Feed  │  │ + RAG Log │ │
+│  └──────┬───────┘  └──────┬───────┘  └────────────┘  └─────┬─────┘ │
+└─────────┼─────────────────┼────────────────────────────────┼───────┘
+          │                 │ WebRTC                         │ HTTP
+          │                 ▼                                ▼
+          │      ┌─────────────────────┐          ┌─────────────────┐
+          │      │   LiveKit Cloud     │          │  /api/upload    │
+          │      │   (Room Server)     │          │  (saves to      │
+          │      └──────────┬──────────┘          │   agent/data/)  │
+          │                 │                     └─────────────────┘
+          │                 ▼
+          │      ┌─────────────────────────────────────────────────┐
+          │      │            LiveKit Agent (Python)               │
+          │      │  ┌───────────────────────────────────────────┐  │
+          │      │  │ STT: OpenAI gpt-4o-transcribe             │  │
+          │      │  │ LLM: OpenAI gpt-5.2-2025-12-11            │  │
+          │      │  │ TTS: OpenAI (nova voice)                  │  │
+          │      │  │ VAD: Silero                               │  │
+          │      │  └───────────────────────────────────────────┘  │
+          │      │                                                 │
+          │      │  ┌─────────────┬─────────────┬───────────────┐  │
+          │      │  │fly_to_      │ask_book_    │take_photo()   │  │
+          │      │  │location()   │question()   │               │  │
+          │      │  └──────┬──────┴──────┬──────┴───────┬───────┘  │
+          │      └─────────┼─────────────┼──────────────┼──────────┘
+          │                │             │              │
+          │ drone_move     │             ▼              ▼
+          ◀────────────────┘   ┌─────────────────┐  ┌─────────────┐
+                               │ LlamaIndex RAG  │  │ Gemini 2.5  │
+                               │ + ChromaDB      │  │ Flash Image │
+                               └─────────────────┘  └─────────────┘
 ```
 
 ## Tech Stack
 
 | Component | Technology |
 |-----------|------------|
-| Frontend | Next.js 14 + TypeScript |
-| Map | Custom cartoon map (static image + CSS animation) |
-| Voice | LiveKit Agents (Python) |
+| Frontend | Next.js 14 + TypeScript + Tailwind |
+| Map | Static satellite image + CSS animations |
+| Voice Framework | LiveKit Agents v1.3.9 |
 | STT | OpenAI gpt-4o-transcribe |
-| LLM | GPT-4o-mini |
-| TTS | Google Gemini 2.5 Flash |
-| RAG | LlamaIndex + Chroma |
+| LLM | OpenAI gpt-5.2-2025-12-11 |
+| TTS | OpenAI TTS (nova voice) |
+| VAD | Silero |
+| RAG | LlamaIndex + ChromaDB |
+| Embeddings | OpenAI text-embedding-3-small |
+| Image Gen | Google Gemini 2.5 Flash |
 
 ## Setup Instructions
 
@@ -68,23 +76,24 @@ A voice-enabled AI drone flight instructor that helps you learn drone flying tec
 
 - Node.js 18+
 - Python 3.11+
-- LiveKit Cloud account (https://livekit.io)
+- [LiveKit Cloud account](https://livekit.io)
 - OpenAI API key
-- Google API key (for Gemini TTS)
+- Google API key (for photo generation)
 
 ### 1. Clone and Install
 
 ```bash
+git clone <repo-url>
 cd drone-coach
 
-# Install frontend dependencies
+# Frontend
 cd frontend
 npm install
 
-# Install agent dependencies
+# Agent
 cd ../agent
-python -m venv venv
-source venv/bin/activate  # or `venv\Scripts\activate` on Windows
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
@@ -102,29 +111,16 @@ LIVEKIT_API_SECRET=your_api_secret
 LIVEKIT_URL=wss://your-project.livekit.cloud
 LIVEKIT_API_KEY=your_api_key
 LIVEKIT_API_SECRET=your_api_secret
-OPENAI_API_KEY=your_openai_api_key
-GOOGLE_API_KEY=your_google_api_key
+OPENAI_API_KEY=your_openai_key
+GOOGLE_API_KEY=your_google_key
 ```
 
-### 3. Add PDF Book for RAG
-
-Place your drone flying PDF book in `agent/data/`:
-```bash
-cp your-drone-book.pdf agent/data/
-```
-
-Then index it:
-```bash
-cd agent
-python -m rag.indexer
-```
-
-### 4. Run the Application
+### 3. Run the Application
 
 **Terminal 1 - Agent:**
 ```bash
 cd agent
-source venv/bin/activate
+source .venv/bin/activate
 python agent.py dev
 ```
 
@@ -138,57 +134,109 @@ Open http://localhost:3000
 
 ## Usage
 
-1. Click **"Start Call"** to connect with Captain Sky
-2. Say "Hello" to hear the greeting
+1. Click the **microphone button** to connect
+2. Say "Hello" to hear Captain Sky's greeting
 3. Try these commands:
    - "Fly to Google headquarters"
-   - "Take me to Tesla"
-   - "What does chapter 3 say about landing techniques?"
-   - "How do I perform a safe emergency landing?"
-4. Click **"End Call"** when done
+   - "Take me to Apple Park"
+   - "Take a photo"
+   - "What apps can I use to check airspace?"
+4. **Upload a PDF** using the Mission Briefing panel to add to the knowledge base
+5. Click the button again to disconnect
 
 ## Tool Calls
 
 ### `fly_to_location(location: str)`
-Flies the drone to a location on the map.
+Flies the drone to a location on the Silicon Valley map.
 
-**Available locations:**
-- Google, Apple, Meta, Tesla, NVIDIA, Stanford, NASA Ames
+**Locations:** Google, Apple, Meta, Tesla, NVIDIA, Stanford, NASA Ames
 
 ### `ask_book_question(question: str)`
-Queries the drone handbook using RAG for accurate answers.
+Queries the uploaded PDF knowledge base using RAG.
 
-## Deployment
+### `take_photo()`
+Generates an AI aerial photo of the current drone location using Gemini 2.5 Flash.
 
-### AWS EC2 (Agent)
+## RAG Integration
 
-```bash
-# On EC2 instance (t2.micro free tier)
-sudo apt update && sudo apt install -y docker.io
-cd agent
-docker build -t drone-agent .
-docker run -d --env-file .env drone-agent
+The RAG system uses:
+- **LlamaIndex** for document parsing and query engine
+- **ChromaDB** for vector storage (persistent, local)
+- **OpenAI text-embedding-3-small** for embeddings
+- **Chunk size:** 512 tokens with 50 token overlap
+
+### How it works:
+1. User uploads PDF via frontend
+2. File is saved to `agent/data/`
+3. Agent receives index request via LiveKit data channel
+4. LlamaIndex parses PDF into chunks
+5. Chunks are embedded and stored in ChromaDB
+6. Queries use similarity search + LLM synthesis
+
+### Configuration
+
+All RAG settings are centralized in `agent/rag/config.py`:
+```python
+EMBEDDING_MODEL = "text-embedding-3-small"
+LLM_MODEL = "gpt-5.2-2025-12-11"
+CHUNK_SIZE = 512
+CHUNK_OVERLAP = 50
 ```
 
-### Vercel (Frontend)
+## Project Structure
 
-```bash
-cd frontend
-vercel deploy
+```
+drone-coach/
+├── agent/                    # Python LiveKit Agent
+│   ├── agent.py              # Main agent with Captain Sky persona
+│   ├── rag/
+│   │   ├── config.py         # Centralized RAG settings
+│   │   ├── indexer.py        # PDF → ChromaDB indexing
+│   │   └── retriever.py      # RAG query logic
+│   ├── data/                 # PDF storage
+│   ├── chroma_db/            # Vector store
+│   └── requirements.txt
+│
+├── frontend/                 # Next.js frontend
+│   ├── app/
+│   │   ├── page.tsx          # Main page
+│   │   └── api/
+│   │       ├── token/        # LiveKit token generation
+│   │       └── upload/       # PDF upload endpoint
+│   └── components/
+│       ├── Map/              # Satellite map + drone
+│       ├── Voice/            # Voice panel + transcript
+│       └── MissionBriefing.tsx
+│
+└── README.md
 ```
 
 ## Design Decisions
 
-1. **LiveKit over OpenAI Realtime**: Required by interview spec, provides better control
-2. **LlamaIndex over LangChain**: Better RAG-specific features and PDF parsing
-3. **Chroma over Pinecone**: Zero-ops local storage, perfect for demo
-4. **Gemini TTS over Cartesia**: User preference, 200ms latency acceptable
-5. **Custom cartoon map over Mapbox**: No API key needed, more fun visual style, CSS animations for drone movement
+| Decision | Rationale |
+|----------|-----------|
+| LiveKit Agents | Required by spec; provides STT/LLM/TTS pipeline |
+| LlamaIndex over LangChain | Better RAG-specific features, cleaner API |
+| ChromaDB over Pinecone | Zero-ops local storage, perfect for demo |
+| OpenAI TTS over Gemini TTS | Gemini TTS has strict rate limits (10 RPM) |
+| Static map over Mapbox | No API key needed, CSS animations for drone |
+| Centralized config | Prevents bugs when changing models |
 
 ## Known Limitations
 
-- PDF RAG accuracy depends on document structure
-- Gemini TTS has ~200ms latency (vs ~100ms for Cartesia)
+1. **PDF upload locality**: Frontend saves PDF to `../agent/data/`. Only works when frontend and agent share filesystem (local dev). Production needs S3 or direct agent upload.
+
+2. **Large PDF processing time**: 3MB+ PDFs take time to embed (expected behavior, not a bug).
+
+3. **Photo generation**: Requires Google API key with Gemini 2.5 Flash access.
+
+## AI Tools Used
+
+- **Claude Code** (Anthropic) - Development assistance
+- **OpenAI API** - STT, LLM, TTS, Embeddings
+- **Google Gemini** - Image generation
+- **LlamaIndex** - RAG framework
+- **ChromaDB** - Vector database
 
 ## License
 

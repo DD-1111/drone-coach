@@ -31,3 +31,5 @@ agent/rag/books/*.pdf
 # Logs
 *.log
 npm-debug.log*
+
+CLAUDE.mdCLAUDE.md
